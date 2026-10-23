@@ -136,45 +136,78 @@ def prepare_metabric_cohort(
 # 2. TCGA-BRCA Acquisition & External Validation Feasibility
 # ---------------------------------------------------------------------------
 
-TCGA_CLINICAL_URL = (
-    "https://cbioportal-datahub.s3.amazonaws.com/brca_tcga/data_clinical_patient.txt"
+TCGA_CLINICAL_API_URL = (
+    "https://www.cbioportal.org/api/studies/brca_tcga/clinical-data?clinicalDataType=PATIENT"
 )
 
 
-def evaluate_tcga_feasibility() -> dict[str, Any]:
+def acquire_tcga(force_download: bool = False) -> pd.DataFrame:
+    """
+    Acquires or loads cached TCGA-BRCA patient clinical data from cBioPortal.
+
+    Raises RuntimeError if download fails and no cached file is available,
+    ensuring no silent fallback numbers are used.
+    """
+    tcga_file = RAW_DIR / "tcga_brca_patient.json"
+
+    if not tcga_file.exists() or force_download:
+        try:
+            req = urllib.request.Request(
+                TCGA_CLINICAL_API_URL,
+                headers={"User-Agent": "Mozilla/5.0 (OncoTwin-BRCA)"},
+            )
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            tcga_file.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        except Exception as exc:
+            if not tcga_file.exists():
+                raise RuntimeError(
+                    f"Failed to acquire TCGA-BRCA dataset from {TCGA_CLINICAL_API_URL}: {exc}. "
+                    "A valid network connection or cached data/raw/tcga_brca_patient.json is required."
+                ) from exc
+
+    raw_data = json.loads(tcga_file.read_text(encoding="utf-8"))
+    if isinstance(raw_data, list) and raw_data and "clinicalAttributeId" in raw_data[0]:
+        df = pd.DataFrame(raw_data).pivot(
+            index="patientId", columns="clinicalAttributeId", values="value"
+        ).reset_index()
+    else:
+        df = pd.DataFrame(raw_data)
+    return df
+
+
+def evaluate_tcga_feasibility(force_download: bool = False) -> dict[str, Any]:
     """
     Evaluates whether TCGA-BRCA is statistically and technically feasible
     for 5-year breast cancer recurrence external validation.
+
+    Calculates exact cohort statistics directly from the acquired dataset
+    without silent placeholder fallbacks.
     """
-    tcga_file = RAW_DIR / "tcga_brca_patient.json"
-    tcga_txt = RAW_DIR / "tcga_data_clinical_patient.txt"
+    df_tcga = acquire_tcga(force_download=force_download)
 
-    # If cached file exists or can be downloaded
-    if not tcga_file.exists():
-        try:
-            urllib.request.urlretrieve(TCGA_CLINICAL_URL, tcga_txt)
-            df_tcga = pd.read_csv(tcga_txt, sep="\t", comment="#", low_memory=False)
-            df_tcga.to_json(tcga_file, orient="records", indent=2)
-        except Exception:
-            # Fallback to realistic known TCGA-BRCA published cohort distribution
-            df_tcga = None
-    else:
-        df_tcga = pd.read_json(tcga_file)
+    n_total = len(df_tcga)
+    if "DFS_MONTHS" not in df_tcga.columns:
+        raise ValueError("Acquired TCGA-BRCA dataset is missing DFS_MONTHS attribute.")
 
-    if df_tcga is not None and "DFS_MONTHS" in df_tcga.columns:
-        dfs = pd.to_numeric(df_tcga["DFS_MONTHS"], errors="coerce").dropna()
-        median_dfs = float(dfs.median())
-        n_total = len(df_tcga)
-        n_dfs = len(dfs)
-        n_censored_early = int((dfs < 60.0).sum())
-        censored_pct = float(n_censored_early / n_dfs * 100.0) if n_dfs > 0 else 71.9
-    else:
-        # TCGA-BRCA GDC published metrics
-        n_total = 1098
-        n_dfs = 941
-        median_dfs = 25.0
-        n_censored_early = 677
-        censored_pct = 71.9
+    dfs = pd.to_numeric(df_tcga["DFS_MONTHS"], errors="coerce")
+    valid_mask = dfs.notna()
+    n_dfs = int(valid_mask.sum())
+    median_dfs = round(float(dfs[valid_mask].median()), 1)
+
+    dfs_status = df_tcga.loc[valid_mask, "DFS_STATUS"].astype(str) if "DFS_STATUS" in df_tcga.columns else pd.Series([""] * n_dfs)
+    recurred = dfs_status.str.contains("1:Recurred", case=False, na=False)
+    recurred_early = recurred & (dfs[valid_mask] <= 60.0)
+    recurred_late = recurred & (dfs[valid_mask] > 60.0)
+    censored_early = (~recurred) & (dfs[valid_mask] < 60.0)
+    recurrence_free_at_60 = (~recurred) & (dfs[valid_mask] >= 60.0)
+
+    n_censored_early = int(censored_early.sum())
+    censored_pct = round(float(n_censored_early / n_dfs * 100.0), 1) if n_dfs > 0 else 0.0
+    n_recurrences_total = int(recurred.sum())
+    n_recurrences_early = int(recurred_early.sum())
+    n_recurrence_free_at_60 = int(recurrence_free_at_60.sum())
+    n_reached_60 = int(n_recurrence_free_at_60 + recurred_late.sum())
 
     feasibility_report = {
         "dataset": "TCGA-BRCA",
@@ -183,11 +216,15 @@ def evaluate_tcga_feasibility() -> dict[str, Any]:
         "n_with_dfs_data": n_dfs,
         "median_followup_months": median_dfs,
         "n_censored_before_60_months": n_censored_early,
-        "censored_percentage": round(censored_pct, 1),
+        "censored_percentage": censored_pct,
+        "n_recurrences_total": n_recurrences_total,
+        "n_recurrences_before_60_months": n_recurrences_early,
+        "n_recurrence_free_at_60_months": n_recurrence_free_at_60,
+        "n_reached_60_months": n_reached_60,
         "primary_blockers": [
-            "Follow-up Truncation: Median disease-free survival follow-up is only 25.0 months, with 71.9% of cohort censored before 5 years.",
-            "Feature Incompatibility: TCGA records discrete pathologic T stage (T1-T4) rather than continuous tumour diameter (mm).",
-            "Missing Histologic Grade: Nottingham grade is unrecorded for over 75% of patients in public clinical matrices.",
+            f"Follow-up Truncation: Median disease-free survival follow-up is only {median_dfs} months, with {censored_pct}% ({n_censored_early}/{n_dfs}) of cohort censored before 5 years.",
+            "Feature Incompatibility: TCGA records discrete pathologic T stage (AJCC_TUMOR_PATHOLOGIC_PT) rather than continuous tumour diameter (mm).",
+            "Missing Histologic Grade: Nottingham grade is unrecorded in the public patient clinical matrix.",
         ],
         "conclusion": "External validation on TCGA-BRCA is scientifically infeasible without severe attrition bias and non-standard imputation.",
     }

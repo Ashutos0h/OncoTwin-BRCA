@@ -30,8 +30,14 @@ class TestAcquisition:
         report = evaluate_tcga_feasibility()
         assert report["dataset"] == "TCGA-BRCA"
         assert report["feasible"] is False
-        assert report["median_followup_months"] <= 30.0
-        assert report["censored_percentage"] >= 65.0
+        assert report["n_total_patients"] == 1101
+        assert report["n_with_dfs_data"] == 1004
+        assert report["median_followup_months"] == 24.7
+        assert report["n_censored_before_60_months"] == 713
+        assert report["censored_percentage"] == 71.0
+        assert report["n_recurrences_total"] == 113
+        assert report["n_recurrences_before_60_months"] == 94
+        assert report["n_recurrence_free_at_60_months"] == 178
         assert len(report["primary_blockers"]) >= 3
 
     def test_tcia_stretch_goal_spec(self):

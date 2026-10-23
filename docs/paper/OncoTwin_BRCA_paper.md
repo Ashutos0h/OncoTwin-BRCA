@@ -241,9 +241,9 @@ Table IV presents the single final test-set run on 389 patients. All confidence 
 - **IPCW Sensitivity Analysis:** Weighting test patients by the inverse probability of remaining uncensored at 60 months yielded a Brier score of 0.1787 for calibrated XGBoost (vs 0.1788 unweighted) and 0.1730 for calibrated Logistic Regression (vs 0.1735 unweighted). The difference ($< 0.0005$) confirms that censoring exclusion did not induce significant selection bias.
 
 ### E. External Validation Feasibility on TCGA-BRCA
-External validation on TCGA-BRCA was evaluated and determined to be **infeasible**:
-1. **Follow-up Truncation:** Median disease-free follow-up in TCGA-BRCA is only **25.0 months**. 677 of 941 patients (71.9%) with DFS data are censored prior to 60 months without recurrence. Only 74 recurrences and 190 recurrence-free patients reached 60 months.
-2. **Feature Incompatibility:** TCGA clinical matrices record pathologic T stage (T1–T4) rather than continuous tumour diameter (mm), and histologic grade is absent for the vast majority of patients. Direct evaluation without non-standard imputation would introduce severe bias.
+External validation on TCGA-BRCA ($N=1{,}101$) was evaluated and determined to be **infeasible**:
+1. **Follow-up Truncation:** Median disease-free follow-up in TCGA-BRCA is only **24.7 months**. 713 of 1,004 patients (71.0%) with DFS data are censored prior to 60 months without recurrence. Only 94 recurrences occurred before 60 months (113 total recurrences in cohort), and only 178 recurrence-free patients reached 60 months (197 total patients reaching 60 months of follow-up).
+2. **Feature Incompatibility:** TCGA clinical matrices record pathologic T stage (AJCC_TUMOR_PATHOLOGIC_PT) rather than continuous tumour diameter (mm), and Nottingham histologic grade is unrecorded in the public clinical patient matrix. Direct evaluation without non-standard imputation would introduce severe bias.
 
 ---
 

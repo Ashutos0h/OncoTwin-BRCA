@@ -28,7 +28,7 @@ From repository root:
 | Dataset | Role in Study | Status & Implementation |
 |---|---|---|
 | **METABRIC** | Primary model development ($N=2{,}509$) | Automated retrieval from cBioPortal API, deduplication, competing risk handling, 5-year recurrence labeling. |
-| **TCGA-BRCA** | External validation feasibility | Automated feasibility assessment: median DFS is 25.0 months, 71.9% censored before 5 years, discrete T stages only. Formally established as statistically infeasible. |
+| **TCGA-BRCA** | External validation feasibility | Automated feasibility assessment: $N=1{,}101$ ($1{,}004$ with DFS data), median DFS is 24.7 months, 71.0% (713/1,004) censored before 5 years without recurrence, discrete T stages only, no histological grade. Formally established as statistically infeasible. |
 | **Synthea** | Synthetic FHIR R4 simulation | Cohort generator for complete clinical trajectories: `Patient`, `Encounter`, `DiagnosticReport`, and `Observation`. |
 | **TCIA** | Multimodal imaging stretch goal | Defined contract and specification for DICOM breast MR/MG segmentation and radiomics. Preserved strictly as optional stretch goal. |
 
