@@ -5,9 +5,10 @@ Verified in the local working tree, preserving contract schemas and existing mod
 | Check | Result |
 | --- | --- |
 | Five JSON schemas and synthetic examples (`scripts/validate_contracts.py`) | All 5 passed (`clinical-event`, `twin-state`, `feature-snapshot`, `prediction`, `audit-record`) |
-| Python test suite (`pytest`) | 224 passed, 1 skipped (live PostgreSQL integration skipped when daemon offline) |
-| Backend API & Core tests (`pytest backend/tests`) | 53 passed, 1 skipped (includes `/model/info` and `ml_inference_mode` toggle tests) |
-| Data/FHIR module tests (`pytest data/tests`) | 105 passed (FHIR adapter, compound observations, IHC scoring, ETL, missingness, anti-leakage splitting, validation) |
+| Python test suite (`pytest`) | 254 passed, 1 skipped (255 collected; live PostgreSQL integration skipped when daemon offline) |
+| Root & Property-based tests (`pytest tests/`) | 21 passed (14 contract schema & lineage tests + 7 event-sourcing invariant & adversarial property tests) |
+| Backend API & Core tests (`pytest backend/tests`) | 55 passed, 1 skipped (includes `/model/info` and `ml_inference_mode` toggle tests) |
+| Data/FHIR module tests (`pytest data/tests`) | 126 passed (FHIR adapter, Synthea bundle ingestion, compound observations, IHC scoring, ETL, canonical entities, acquisition, anti-leakage splitting, validation) |
 | AI/ML module tests (`pytest ml/tests`) | 52 passed (preprocessing, OOD heuristics, candidate comparison, Platt calibration, mock & model inference) |
 | Frontend test suite (`vitest run`) | 34 passed across 2 test files (`api.test.ts`, `App.test.tsx`) |
 | TypeScript verification & Vite production build (`npm run build`) | Passed without error |
