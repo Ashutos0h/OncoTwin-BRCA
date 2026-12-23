@@ -1,11 +1,8 @@
 # OncoTwin-BRCA
 
-Research-only breast-cancer digital-twin prototype. This is the shared starter
-monorepo for four leads, using synthetic fixtures and a clearly marked mock output.
+Research-only breast-cancer digital-twin prototype built around a FastAPI event/state backend, FHIR R4 data adaptation & ETL, calibrated ML inference (Logistic Regression vs. XGBoost with Platt calibration and OOD gating), JSON Schema contract validation, and a React + TypeScript dashboard.
 
-**Contract status:** the earlier chat's package could not be recovered. The five
-schemas here are a new provisional baseline. Read [contracts/README.md](contracts/README.md)
-and [pending decisions](docs/contract-decisions.md) before freezing team interfaces.
+> **Scope & Verification:** Uses synthetic fixtures and public cohort pipelines (METABRIC / TCGA-BRCA) with explicit mock vs. trained inference modes. See [contracts/README.md](contracts/README.md), [pending decisions](docs/contract-decisions.md), and [verification results](docs/verification.md) for the recorded `pytest`, contract-validation, and `vitest` checks.
 
 | Folder | Owner / purpose |
 | --- | --- |
@@ -67,9 +64,5 @@ their [Frontend](docs/leads/frontend.md), [Backend](docs/leads/backend.md),
 [AI/ML](docs/leads/ml.md), or [Data/FHIR](docs/leads/data.md) instruction file.
 Start in separate clones and work only in the assigned module.
 
-Start with the [team handoff checklist](docs/team-handoff.md), which distinguishes
-the current implementation from each lead's next task. The synthetic API workflow
-is implemented; FHIR conversion, cohort ETL and trained ML remain unimplemented.
-See [architecture](docs/architecture.md) and [optional database setup](infra/README.md).
-
-See [verification results](docs/verification.md) for completed checks and limits.
+Start with the [team handoff checklist](docs/team-handoff.md), [architecture](docs/architecture.md), and [optional database setup](infra/README.md).
+See [verification results](docs/verification.md) for the full module test breakdown (`pytest`, contract validation, and `vitest`).
